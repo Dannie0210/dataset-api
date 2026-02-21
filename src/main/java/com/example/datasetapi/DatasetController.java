@@ -5,14 +5,21 @@ import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+
+import java.util.List;
+
+import org.springframework.core.io.Resource;
+import org.springframework.http.*;
+
 
 @RestController
 @RequestMapping("/datasets")
@@ -20,6 +27,8 @@ public class DatasetController {
 
     private final MinioClient minioClient;
     private final DatasetRepository repository;
+    @Value("${minio.bucket}")
+    private String minioBucket;
 
     @Value("${minio.bucket}")
     private String bucket;
@@ -32,6 +41,38 @@ public class DatasetController {
     @GetMapping
     public java.util.List<Dataset> list() {
         return repository.findAll();
+    }
+
+    @GetMapping("/search")
+    public List<Dataset> search(
+        @RequestParam(required=false) String category,
+        @RequestParam(required=false) String datasetName,
+        @RequestParam(required=false) Integer sampleSize,
+        @RequestParam(required=false) Integer runNumber
+    ){
+        return repository.search(category, datasetName, sampleSize, runNumber);
+    }
+
+    @GetMapping("/datasets/{id}/download")
+    public ResponseEntity<Resource> download(@PathVariable Long id) throws Exception {
+
+        Dataset d = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dataset not found"));
+
+        InputStream is = minioClient.getObject(
+                GetObjectArgs.builder()
+                        .bucket(minioBucket)
+                        .object(d.getObjectKey())
+                        .build()
+        );
+
+        InputStreamResource resource = new InputStreamResource(is);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + URLEncoder.encode(d.getOriginalFileName(), StandardCharsets.UTF_8) + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(resource);
     }
 
     @PostMapping

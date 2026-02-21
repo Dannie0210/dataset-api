@@ -1,50 +1,110 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <title>Dataset Upload</title>
+  <meta charset="UTF-8">
+  <title>Dataset Upload</title>
 </head>
+
 <body>
-    <h2>Upload Dataset</h2>
+  <h2>Upload Dataset</h2>
 
-    <form id="uploadForm">
-        <label>Category:</label><br>
-        <input type="text" name="category" required><br><br>
+  <form id="uploadForm">
+    <label>Category:</label><br>
+    <input type="text" name="category" required><br><br>
 
-        <label>Dataset Name:</label><br>
-        <input type="text" name="datasetName" required><br><br>
+    <label>Dataset Name:</label><br>
+    <input type="text" name="datasetName" required><br><br>
 
-        <label>Sample Size:</label><br>
-        <input type="number" name="sampleSize" required><br><br>
+    <label>Sample Size:</label><br>
+    <input type="number" name="sampleSize" required><br><br>
 
-        <label>Run Number:</label><br>
-        <input type="number" name="runNumber" required><br><br>
+    <label>Run Number:</label><br>
+    <input type="number" name="runNumber" required><br><br>
 
-        <label>Select File:</label><br>
-        <input type="file" name="file" required><br><br>
+    <label>Select File:</label><br>
+    <input type="file" name="file" required><br><br>
 
-        <button type="submit">Upload</button>
-    </form>
+    <button type="submit">Upload</button>
+  </form>
 
-    <p id="result"></p>
+  <p id="result"></p>
 
-    <script>
-        const form = document.getElementById("uploadForm");
+  <hr>
 
-        form.addEventListener("submit", async function(event) {
-            event.preventDefault();
+  <h2>Search Dataset</h2>
 
-            const formData = new FormData(form);
+  <form id="searchForm">
+    <input type="text" name="category" placeholder="Category">
+    <input type="text" name="datasetName" placeholder="Dataset Name">
+    <input type="number" name="sampleSize" placeholder="Sample Size">
+    <input type="number" name="runNumber" placeholder="Run Number">
+    <button type="submit">Search</button>
+  </form>
 
-            const response = await fetch("/datasets", {
-                method: "POST",
-                body: formData
-            });
+  <div id="searchResult"></div>
 
-            const result = await response.json();
-            document.getElementById("result").innerText =
-                "Uploaded ID: " + result.id;
-        });
-    </script>
+  <script>
+  const uploadForm = document.getElementById("uploadForm");
+  const searchForm = document.getElementById("searchForm");
+
+  uploadForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const formData = new FormData(uploadForm);
+
+    const response = await fetch("/datasets", {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+    document.getElementById("result").innerText = "Uploaded ID: " + result.id;
+  });
+
+  searchForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const formData = new FormData(searchForm);
+    const params = new URLSearchParams();
+
+    for (const [key, value] of formData.entries()) {
+      if (value !== "" && value !== null) {
+        params.append(key, value);
+      }
+    }
+
+    const response = await fetch("/datasets/search?" + params.toString());
+    const data = await response.json();
+
+    let html = `
+      <table border="1">
+        <tr>
+          <th>ID</th>
+          <th>Category</th>
+          <th>Name</th>
+          <th>Sample</th>
+          <th>Run</th>
+          <th>Download</th>
+        </tr>
+    `;
+
+    data.forEach(d => {
+      html += `
+        <tr>
+          <td>${d.id}</td>
+          <td>${d.category}</td>
+          <td>${d.datasetName}</td>
+          <td>${d.sampleSize}</td>
+          <td>${d.runNumber}</td>
+          <td><a href="/datasets/${d.id}/download">Download</a></td>
+        </tr>
+      `;
+    });
+
+    html += "</table>";
+
+    document.getElementById("searchResult").innerHTML = html;
+  });
+</script>
 </body>
 </html>
