@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Dataset Upload</title>
+</head>
+<body>
+    <h2>Upload Dataset</h2>
+
+    <form id="uploadForm">
+        <label>Category:</label><br>
+        <input type="text" name="category" required><br><br>
+
+        <label>Dataset Name:</label><br>
+        <input type="text" name="datasetName" required><br><br>
+
+        <label>Sample Size:</label><br>
+        <input type="number" name="sampleSize" required><br><br>
+
+        <label>Run Number:</label><br>
+        <input type="number" name="runNumber" required><br><br>
+
+        <label>Select File:</label><br>
+        <input type="file" name="file" required><br><br>
+
+        <button type="submit">Upload</button>
+    </form>
+
+    <p id="result"></p>
+
+    <script>
+        const form = document.getElementById("uploadForm");
+
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const formData = new FormData(form);
+
+            const response = await fetch("/datasets", {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await response.json();
+            document.getElementById("result").innerText =
+                "Uploaded ID: " + result.id;
+        });
+    </script>
+</body>
+</html>
