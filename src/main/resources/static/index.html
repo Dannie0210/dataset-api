@@ -1,110 +1,207 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dataset Upload</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 
-<body>
-  <h2>Upload Dataset</h2>
+<body class="bg-light">
+  <div class="container py-4">
 
-  <form id="uploadForm">
-    <label>Category:</label><br>
-    <input type="text" name="category" required><br><br>
+    <h1 class="mb-4">Dataset Portal</h1>
 
-    <label>Dataset Name:</label><br>
-    <input type="text" name="datasetName" required><br><br>
+    <!-- Upload Card -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header fw-semibold">Upload Dataset</div>
+      <div class="card-body">
+        <form id="uploadForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Category</label>
+              <input class="form-control" type="text" name="category" required>
+            </div>
 
-    <label>Sample Size:</label><br>
-    <input type="number" name="sampleSize" required><br><br>
+            <div class="col-md-6">
+              <label class="form-label">Dataset Name</label>
+              <input class="form-control" type="text" name="datasetName" required>
+            </div>
 
-    <label>Run Number:</label><br>
-    <input type="number" name="runNumber" required><br><br>
+            <div class="col-md-6">
+              <label class="form-label">Sample Size</label>
+              <input class="form-control" type="number" name="sampleSize" required>
+            </div>
 
-    <label>Select File:</label><br>
-    <input type="file" name="file" required><br><br>
+            <div class="col-md-6">
+              <label class="form-label">Run Number</label>
+              <input class="form-control" type="number" name="runNumber" required>
+            </div>
 
-    <button type="submit">Upload</button>
-  </form>
+            <div class="col-12">
+              <label class="form-label">Select File</label>
+              <input class="form-control" type="file" name="file" required>
+            </div>
 
-  <p id="result"></p>
+            <div class="col-12 d-flex gap-2 align-items-center">
+              <button class="btn btn-primary" type="submit">Upload</button>
+              <div id="result" class="text-success small"></div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
 
-  <hr>
+    <!-- Search Card -->
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Search Dataset</div>
+      <div class="card-body">
+        <form id="searchForm">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Category</label>
+              <input class="form-control" type="text" name="category" placeholder="e.g. self_simulated">
+            </div>
 
-  <h2>Search Dataset</h2>
+            <div class="col-md-3">
+              <label class="form-label">Dataset Name</label>
+              <input class="form-control" type="text" name="datasetName" placeholder="e.g. hailfinder">
+            </div>
 
-  <form id="searchForm">
-    <input type="text" name="category" placeholder="Category">
-    <input type="text" name="datasetName" placeholder="Dataset Name">
-    <input type="number" name="sampleSize" placeholder="Sample Size">
-    <input type="number" name="runNumber" placeholder="Run Number">
-    <button type="submit">Search</button>
-  </form>
+            <div class="col-md-3">
+              <label class="form-label">Sample Size</label>
+              <input class="form-control" type="number" name="sampleSize" placeholder="e.g. 10000">
+            </div>
 
-  <div id="searchResult"></div>
+            <div class="col-md-3">
+              <label class="form-label">Run Number</label>
+              <input class="form-control" type="number" name="runNumber" placeholder="e.g. 1">
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+              <button class="btn btn-success" type="submit">Search</button>
+              <button class="btn btn-outline-secondary" type="button" id="clearBtn">Clear</button>
+              <div id="searchMsg" class="small text-muted align-self-center"></div>
+            </div>
+          </div>
+        </form>
+
+        <hr class="my-4">
+
+        <div id="searchResult" class="table-responsive"></div>
+      </div>
+    </div>
+
+  </div>
 
   <script>
-  const uploadForm = document.getElementById("uploadForm");
-  const searchForm = document.getElementById("searchForm");
+    const uploadForm = document.getElementById("uploadForm");
+    const searchForm = document.getElementById("searchForm");
 
-  uploadForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+    const resultEl = document.getElementById("result");
+    const searchResultEl = document.getElementById("searchResult");
+    const searchMsgEl = document.getElementById("searchMsg");
+    const clearBtn = document.getElementById("clearBtn");
 
-    const formData = new FormData(uploadForm);
+    uploadForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      resultEl.textContent = "Uploading...";
 
-    const response = await fetch("/datasets", {
-      method: "POST",
-      body: formData
-    });
+      try {
+        const formData = new FormData(uploadForm);
+        const response = await fetch("/datasets", { method: "POST", body: formData });
 
-    const result = await response.json();
-    document.getElementById("result").innerText = "Uploaded ID: " + result.id;
-  });
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(text || "Upload failed");
+        }
 
-  searchForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const formData = new FormData(searchForm);
-    const params = new URLSearchParams();
-
-    for (const [key, value] of formData.entries()) {
-      if (value !== "" && value !== null) {
-        params.append(key, value);
+        const result = await response.json();
+        resultEl.textContent = "Uploaded ID: " + result.id;
+        resultEl.classList.remove("text-danger");
+        resultEl.classList.add("text-success");
+      } catch (err) {
+        resultEl.textContent = "Upload failed: " + err.message;
+        resultEl.classList.remove("text-success");
+        resultEl.classList.add("text-danger");
       }
-    }
-
-    const response = await fetch("/datasets/search?" + params.toString());
-    const data = await response.json();
-
-    let html = `
-      <table border="1">
-        <tr>
-          <th>ID</th>
-          <th>Category</th>
-          <th>Name</th>
-          <th>Sample</th>
-          <th>Run</th>
-          <th>Download</th>
-        </tr>
-    `;
-
-    data.forEach(d => {
-      html += `
-        <tr>
-          <td>${d.id}</td>
-          <td>${d.category}</td>
-          <td>${d.datasetName}</td>
-          <td>${d.sampleSize}</td>
-          <td>${d.runNumber}</td>
-          <td><a href="/datasets/${d.id}/download">Download</a></td>
-        </tr>
-      `;
     });
 
-    html += "</table>";
+    clearBtn.addEventListener("click", () => {
+      searchForm.reset();
+      searchResultEl.innerHTML = "";
+      searchMsgEl.textContent = "";
+    });
 
-    document.getElementById("searchResult").innerHTML = html;
-  });
-</script>
+    searchForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      searchMsgEl.textContent = "Searching...";
+      searchResultEl.innerHTML = "";
+
+      const formData = new FormData(searchForm);
+      const params = new URLSearchParams();
+
+      for (const [key, value] of formData.entries()) {
+        if (value !== "" && value !== null) params.append(key, value);
+      }
+
+      try {
+        const response = await fetch("/datasets/search?" + params.toString());
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(text || "Search failed");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          searchMsgEl.textContent = "No results.";
+          return;
+        }
+
+        searchMsgEl.textContent = `Found ${data.length} result(s).`;
+
+        let html = `
+          <table class="table table-striped table-hover align-middle">
+            <thead class="table-dark">
+              <tr>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Name</th>
+                <th>Sample</th>
+                <th>Run</th>
+                <th>Download</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        data.forEach(d => {
+          html += `
+            <tr>
+              <td>${d.id}</td>
+              <td>${d.category}</td>
+              <td>${d.datasetName}</td>
+              <td>${d.sampleSize}</td>
+              <td>${d.runNumber}</td>
+              <td>
+                <a class="btn btn-sm btn-outline-primary" href="/datasets/${d.id}/download" target="_blank">
+                  Download
+                </a>
+              </td>
+            </tr>
+          `;
+        });
+
+        html += `</tbody></table>`;
+        searchResultEl.innerHTML = html;
+      } catch (err) {
+        searchMsgEl.textContent = "Search failed: " + err.message;
+        searchMsgEl.classList.add("text-danger");
+      }
+    });
+  </script>
 </body>
 </html>
